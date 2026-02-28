@@ -1,0 +1,353 @@
+<div class="space-y-6">
+    <!-- Seleção da distribuição -->
+    <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+      <h4 class="text-lg font-semibold text-primary-400 mb-4">🎲 Distribuição de Probabilidade</h4>
+      
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-gray-300 mb-2">Tipo de Distribuição</label>
+          <select
+            [(ngModel)]="distribuicao"
+            (change)="resetForm()"
+            class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white focus:outline-none focus:border-primary-500"
+          >
+            <optgroup label="Distribuições Discretas">
+              <option value="binomial">Binomial</option>
+              <option value="poisson">Poisson</option>
+              <option value="geometrica">Geométrica</option>
+              <option value="hipergeometrica">Hipergeométrica</option>
+            </optgroup>
+            <optgroup label="Distribuições Contínuas">
+              <option value="normal">Normal</option>
+              <option value="normalPadrao">Normal Padrão (Z)</option>
+              <option value="tStudent">t de Student</option>
+              <option value="quiQuadrado">Qui-quadrado (χ²)</option>
+              <option value="fSnedecor">F de Snedecor</option>
+              <option value="exponencial">Exponencial</option>
+              <option value="uniforme">Uniforme</option>
+            </optgroup>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">Tipo de Cálculo</label>
+          <select
+            [(ngModel)]="tipoCalculo"
+            class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white focus:outline-none focus:border-primary-500"
+          >
+            <option value="pontual">Probabilidade Pontual P(X = x)</option>
+            <option value="acumulada">Probabilidade Acumulada P(X ≤ x)</option>
+            <option value="intervalo">Probabilidade no Intervalo P(x₁ ≤ X ≤ x₂)</option>
+            <option value="inversa">Quantil (dado p, encontrar x)</option>
+          </select>
+        </div>
+      </div>
+      
+      <p class="text-sm text-gray-400 mt-2">
+        {{ descricaoDistribuicao() }}
+      </p>
+    </div>
+    
+    <!-- Parâmetros da distribuição -->
+    <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+      <h4 class="text-lg font-semibold text-primary-400 mb-4">⚙️ Parâmetros</h4>
+      
+      <div class="grid grid-cols-3 gap-4">
+        <!-- Binomial -->
+        @if (distribuicao() === 'binomial') {
+          <div>
+            <label class="block text-gray-300 mb-2">n (tentativas)</label>
+            <input type="number" [(ngModel)]="n" min="1" step="1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">p (probabilidade)</label>
+            <input type="number" [(ngModel)]="p" min="0" max="1" step="0.01" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- Poisson -->
+        @if (distribuicao() === 'poisson') {
+          <div>
+            <label class="block text-gray-300 mb-2">λ (lambda)</label>
+            <input type="number" [(ngModel)]="lambda" min="0.1" step="0.1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- Normal -->
+        @if (distribuicao() === 'normal' || distribuicao() === 'normalPadrao') {
+          @if (distribuicao() === 'normal') {
+            <div>
+              <label class="block text-gray-300 mb-2">μ (média)</label>
+              <input type="number" [(ngModel)]="media" step="0.1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+            </div>
+            <div>
+              <label class="block text-gray-300 mb-2">σ (desvio padrão)</label>
+              <input type="number" [(ngModel)]="desvio" min="0.1" step="0.1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+            </div>
+          }
+        }
+        
+        <!-- t-Student -->
+        @if (distribuicao() === 'tStudent') {
+          <div>
+            <label class="block text-gray-300 mb-2">gl (graus de liberdade)</label>
+            <input type="number" [(ngModel)]="gl" min="1" step="1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- Qui-quadrado -->
+        @if (distribuicao() === 'quiQuadrado') {
+          <div>
+            <label class="block text-gray-300 mb-2">gl (graus de liberdade)</label>
+            <input type="number" [(ngModel)]="glChi" min="1" step="1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- F-Snedecor -->
+        @if (distribuicao() === 'fSnedecor') {
+          <div>
+            <label class="block text-gray-300 mb-2">gl₁ (numerador)</label>
+            <input type="number" [(ngModel)]="gl1" min="1" step="1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">gl₂ (denominador)</label>
+            <input type="number" [(ngModel)]="gl2" min="1" step="1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- Exponencial -->
+        @if (distribuicao() === 'exponencial') {
+          <div>
+            <label class="block text-gray-300 mb-2">λ (taxa)</label>
+            <input type="number" [(ngModel)]="taxa" min="0.1" step="0.1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- Uniforme -->
+        @if (distribuicao() === 'uniforme') {
+          <div>
+            <label class="block text-gray-300 mb-2">a (mínimo)</label>
+            <input type="number" [(ngModel)]="min" step="0.1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">b (máximo)</label>
+            <input type="number" [(ngModel)]="max" step="0.1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- Geométrica -->
+        @if (distribuicao() === 'geometrica') {
+          <div>
+            <label class="block text-gray-300 mb-2">p (probabilidade)</label>
+            <input type="number" [(ngModel)]="pGeo" min="0.01" max="1" step="0.01" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- Hipergeométrica -->
+        @if (distribuicao() === 'hipergeometrica') {
+          <div>
+            <label class="block text-gray-300 mb-2">N (população)</label>
+            <input type="number" [(ngModel)]="N" min="1" step="1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">K (sucessos na pop.)</label>
+            <input type="number" [(ngModel)]="K" min="0" step="1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">n (tamanho da amostra)</label>
+            <input type="number" [(ngModel)]="nHiper" min="1" step="1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+      </div>
+    </div>
+    
+    <!-- Valores para cálculo -->
+    <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+      <h4 class="text-lg font-semibold text-primary-400 mb-4">🔢 Valores</h4>
+      
+      <div class="grid grid-cols-3 gap-4">
+        @if (tipoCalculo() === 'pontual' || tipoCalculo() === 'acumulada') {
+          <div>
+            <label class="block text-gray-300 mb-2">x</label>
+            <input type="number" [(ngModel)]="x" step="any" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        @if (tipoCalculo() === 'intervalo') {
+          <div>
+            <label class="block text-gray-300 mb-2">x₁ (mínimo)</label>
+            <input type="number" [(ngModel)]="xMin" step="any" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">x₂ (máximo)</label>
+            <input type="number" [(ngModel)]="xMax" step="any" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        @if (tipoCalculo() === 'inversa') {
+          <div>
+            <label class="block text-gray-300 mb-2">Probabilidade p</label>
+            <input type="number" [(ngModel)]="probabilidade" min="0" max="1" step="0.01" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+          </div>
+        }
+        
+        <!-- Cauda (para distribuições contínuas) -->
+        @if (distribuicao() === 'normal' || distribuicao() === 'tStudent' || distribuicao() === 'quiQuadrado' || distribuicao() === 'fSnedecor') {
+          <div>
+            <label class="block text-gray-300 mb-2">Cauda</label>
+            <select [(ngModel)]="cauda" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+              <option value="bilateral">Bilateral</option>
+              <option value="unilateralDireita">Unilateral Direita</option>
+              <option value="unilateralEsquerda">Unilateral Esquerda</option>
+            </select>
+          </div>
+        }
+      </div>
+    </div>
+    
+    <!-- Botão calcular -->
+    <button
+      class="w-full py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl font-bold text-white hover:shadow-[0_0_30px_rgba(14,165,233,0.5)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      [disabled]="!podeCalcular() || isLoading()"
+      (click)="calcular()"
+    >
+      @if (isLoading()) {
+        <div class="flex items-center justify-center gap-2">
+          <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+          <span>Calculando probabilidade...</span>
+        </div>
+      } @else {
+        <span>Calcular Probabilidade</span>
+      }
+    </button>
+    
+    <!-- Resultados -->
+    @if (resultado()) {
+      <div class="space-y-6">
+        <!-- Cabeçalho da distribuição -->
+        <div class="p-6 bg-primary-500/10 rounded-xl border border-primary-500/20">
+          <h3 class="text-xl font-bold text-white mb-2">{{ resultado()?.nomeDistribuicao }}</h3>
+          <p class="text-gray-300">{{ resultado()?.descricao }}</p>
+        </div>
+        
+        <!-- Estatísticas da distribuição -->
+        <div class="grid grid-cols-4 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5 text-center">
+            <div class="text-sm text-gray-400">Média</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.media) }}</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5 text-center">
+            <div class="text-sm text-gray-400">Variância</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.variancia) }}</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5 text-center">
+            <div class="text-sm text-gray-400">Desvio Padrão</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.desvio) }}</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5 text-center">
+            <div class="text-sm text-gray-400">Assimetria</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.assimetria) }}</div>
+          </div>
+        </div>
+        
+        <!-- Resultados específicos -->
+        @if (resultado()?.probabilidadePontual !== undefined) {
+          <div class="p-6 bg-green-500/10 rounded-xl border border-green-500/20">
+            <div class="text-sm text-gray-400 mb-1">Probabilidade Pontual</div>
+            <div class="text-3xl font-bold text-white">{{ formatarNumero(resultado()?.probabilidadePontual) }}</div>
+            <div class="text-gray-300 mt-2">
+              P(X = {{ x() }}) = {{ (resultado()?.probabilidadePontual! * 100).toFixed(4) }}%
+            </div>
+          </div>
+        }
+        
+        @if (resultado()?.probabilidadeAcumulada !== undefined) {
+          <div class="p-6 bg-blue-500/10 rounded-xl border border-blue-500/20">
+            <div class="text-sm text-gray-400 mb-1">Probabilidade Acumulada</div>
+            <div class="text-3xl font-bold text-white">{{ formatarNumero(resultado()?.probabilidadeAcumulada) }}</div>
+            <div class="text-gray-300 mt-2">
+              P(X ≤ {{ x() }}) = {{ (resultado()?.probabilidadeAcumulada! * 100).toFixed(4) }}%
+            </div>
+          </div>
+        }
+        
+        @if (resultado()?.probabilidadeIntervalo !== undefined) {
+          <div class="p-6 bg-purple-500/10 rounded-xl border border-purple-500/20">
+            <div class="text-sm text-gray-400 mb-1">Probabilidade no Intervalo</div>
+            <div class="text-3xl font-bold text-white">{{ formatarNumero(resultado()?.probabilidadeIntervalo) }}</div>
+            <div class="text-gray-300 mt-2">
+              P({{ xMin() }} ≤ X ≤ {{ xMax() }}) = {{ (resultado()?.probabilidadeIntervalo! * 100).toFixed(4) }}%
+            </div>
+          </div>
+        }
+        
+        @if (resultado()?.quantil !== undefined) {
+          <div class="p-6 bg-orange-500/10 rounded-xl border border-orange-500/20">
+            <div class="text-sm text-gray-400 mb-1">Quantil</div>
+            <div class="text-3xl font-bold text-white">{{ formatarNumero(resultado()?.quantil) }}</div>
+            <div class="text-gray-300 mt-2">
+              x tal que P(X ≤ x) = {{ (probabilidade() ?? 0.95 * 100).toFixed(0) }}%
+            </div>
+          </div>
+        }
+        
+        @if (resultado()?.valorCritico !== undefined) {
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400 mb-1">Valor Crítico</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.valorCritico) }}</div>
+          </div>
+        }
+        
+        <!-- Função de probabilidade -->
+        @if (resultado()?.funcaoProbabilidade) {
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400 mb-2">Função de Probabilidade</div>
+            <div class="text-white font-mono text-sm bg-dark-100/50 p-3 rounded-lg">
+              {{ resultado()?.funcaoProbabilidade }}
+            </div>
+          </div>
+        }
+        
+        <!-- Gráfico -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📈 Função de Probabilidade/Densidade</h4>
+          <div class="h-80">
+            <canvas #probabilidadeChart></canvas>
+          </div>
+        </div>
+        
+        <!-- Interpretação -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📝 Interpretação</h4>
+          <p class="text-gray-300 whitespace-pre-line">{{ resultado()?.interpretacao }}</p>
+        </div>
+        
+        <!-- Tabela de probabilidades (para discretas) -->
+        @if (isDistribuicaoDiscreta() && tabelaProbabilidades().length > 0) {
+          <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+            <h4 class="text-lg font-semibold text-primary-400 mb-4">📋 Tabela de Probabilidades</h4>
+            <div class="overflow-x-auto max-h-60">
+              <table class="w-full text-left">
+                <thead>
+                  <tr class="border-b border-white/10">
+                    <th class="pb-2 text-gray-400">x</th>
+                    <th class="pb-2 text-gray-400">P(X = x)</th>
+                    <th class="pb-2 text-gray-400">P(X ≤ x)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of tabelaProbabilidades(); track linha.x) {
+                    <tr class="border-b border-white/5">
+                      <td class="py-2 text-white">{{ linha.x }}</td>
+                      <td class="py-2 text-white">{{ formatarNumero(linha.probabilidade) }}</td>
+                      <td class="py-2 text-white">{{ formatarNumero(linha.acumulada) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>

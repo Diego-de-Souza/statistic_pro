@@ -1,0 +1,256 @@
+<div class="space-y-6">
+    <!-- Inputs para X e Y -->
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="block text-gray-300 mb-2">Valores de X (separados por vírgula)</label>
+        <textarea
+          [(ngModel)]="inputX"
+          (input)="processarInputs()"
+          class="w-full h-24 px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 transition-colors"
+          placeholder="Ex: 1, 2, 3, 4, 5"
+        ></textarea>
+      </div>
+      <div>
+        <label class="block text-gray-300 mb-2">Valores de Y (separados por vírgula)</label>
+        <textarea
+          [(ngModel)]="inputY"
+          (input)="processarInputs()"
+          class="w-full h-24 px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 transition-colors"
+          placeholder="Ex: 2, 4, 6, 8, 10"
+        ></textarea>
+      </div>
+    </div>
+  
+    <!-- Tipo de correlação -->
+    <div class="mb-4">
+      <label class="block text-gray-300 mb-2">Tipo de Correlação</label>
+      <div class="flex gap-4 flex-wrap">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input
+            type="radio"
+            name="tipoCorrelacao"
+            [checked]="tipoCorrelacao() === 'todos'"
+            (change)="tipoCorrelacao.set('todos')"
+            class="w-4 h-4 text-primary-500"
+          >
+          <span class="text-white">Todos (Pearson, Spearman, Kendall)</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input
+            type="radio"
+            name="tipoCorrelacao"
+            [checked]="tipoCorrelacao() === 'pearson'"
+            (change)="tipoCorrelacao.set('pearson')"
+            class="w-4 h-4 text-primary-500"
+          >
+          <span class="text-white">Apenas Pearson</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input
+            type="radio"
+            name="tipoCorrelacao"
+            [checked]="tipoCorrelacao() === 'spearman'"
+            (change)="tipoCorrelacao.set('spearman')"
+            class="w-4 h-4 text-primary-500"
+          >
+          <span class="text-white">Apenas Spearman</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input
+            type="radio"
+            name="tipoCorrelacao"
+            [checked]="tipoCorrelacao() === 'kendall'"
+            (change)="tipoCorrelacao.set('kendall')"
+            class="w-4 h-4 text-primary-500"
+          >
+          <span class="text-white">Apenas Kendall</span>
+        </label>
+      </div>
+    </div>
+  
+    <!-- Preview dos dados -->
+    @if (x().length > 0 && y().length > 0) {
+      <div class="p-4 bg-primary-500/10 rounded-xl border border-primary-500/20">
+        <div class="text-sm text-gray-400 mb-2">Pares (X, Y):</div>
+        <div class="grid grid-cols-4 gap-2">
+          @for (i of [].constructor(Math.min(x().length, y().length)); track i; let idx = $index) {
+            <div class="text-white font-mono text-sm">
+              ({{ x()[idx] }}, {{ y()[idx] }})
+            </div>
+          }
+        </div>
+        <div class="text-sm text-gray-400 mt-2">
+          n = {{ Math.min(x().length, y().length) }} pares
+        </div>
+      </div>
+    }
+  
+    <!-- Botão calcular -->
+    <button
+      class="w-full py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl font-bold text-white hover:shadow-[0_0_30px_rgba(14,165,233,0.5)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      [disabled]="!podeCalcular() || isLoading()"
+      (click)="calcular()"
+    >
+      @if (isLoading()) {
+        <div class="flex items-center justify-center gap-2">
+          <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+          <span>Calculando correlações...</span>
+        </div>
+      } @else {
+        <span>Calcular Correlação</span>
+      }
+    </button>
+  
+    <!-- Resultados -->
+    @if (resultado()) {
+      <div class="space-y-6">
+        <!-- Cards de resumo -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5 text-center">
+            <div class="text-sm text-gray-400 mb-1">Pearson (r)</div>
+            <div class="text-2xl font-bold text-white">{{ formatarNumero(resultado()?.pearson) }}</div>
+            <div class="text-xs text-gray-400 mt-1">{{ resultado()?.forcaPearson }}</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5 text-center">
+            <div class="text-sm text-gray-400 mb-1">Spearman (ρ)</div>
+            <div class="text-2xl font-bold text-white">{{ formatarNumero(resultado()?.spearman) }}</div>
+            <div class="text-xs text-gray-400 mt-1">{{ resultado()?.forcaSpearman }}</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5 text-center">
+            <div class="text-sm text-gray-400 mb-1">Kendall (τ)</div>
+            <div class="text-2xl font-bold text-white">{{ formatarNumero(resultado()?.kendall) }}</div>
+            <div class="text-xs text-gray-400 mt-1">{{ resultado()?.forcaKendall }}</div>
+          </div>
+        </div>
+  
+        <!-- Estatísticas descritivas -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <h5 class="text-sm font-semibold text-primary-400 mb-2">Variável X</h5>
+            <div class="space-y-1 text-sm">
+              <div><span class="text-gray-400">Média:</span> <span class="text-white">{{ formatarNumero(resultado()?.mediaX) }}</span></div>
+              <div><span class="text-gray-400">Desvio padrão:</span> <span class="text-white">{{ formatarNumero(resultado()?.desvioX) }}</span></div>
+            </div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <h5 class="text-sm font-semibold text-primary-400 mb-2">Variável Y</h5>
+            <div class="space-y-1 text-sm">
+              <div><span class="text-gray-400">Média:</span> <span class="text-white">{{ formatarNumero(resultado()?.mediaY) }}</span></div>
+              <div><span class="text-gray-400">Desvio padrão:</span> <span class="text-white">{{ formatarNumero(resultado()?.desvioY) }}</span></div>
+            </div>
+          </div>
+        </div>
+  
+        <!-- Matriz de resultados -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📊 Matriz de Correlação</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-white/10">
+                  <th class="pb-2 text-gray-400">Medida</th>
+                  <th class="pb-2 text-gray-400">Pearson</th>
+                  <th class="pb-2 text-gray-400">Spearman</th>
+                  <th class="pb-2 text-gray-400">Kendall</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-white/5">
+                  <td class="py-2 text-white">Coeficiente</td>
+                  <td class="py-2 text-white">{{ formatarNumero(resultado()?.pearson) }}</td>
+                  <td class="py-2 text-white">{{ formatarNumero(resultado()?.spearman) }}</td>
+                  <td class="py-2 text-white">{{ formatarNumero(resultado()?.kendall) }}</td>
+                </tr>
+                <tr class="border-b border-white/5">
+                  <td class="py-2 text-white">Força</td>
+                  <td class="py-2 text-white">{{ resultado()?.forcaPearson }}</td>
+                  <td class="py-2 text-white">{{ resultado()?.forcaSpearman }}</td>
+                  <td class="py-2 text-white">{{ resultado()?.forcaKendall }}</td>
+                </tr>
+                <tr class="border-b border-white/5">
+                  <td class="py-2 text-white">P-valor</td>
+                  <td class="py-2 text-white">{{ formatarPValor(resultado()?.pValorPearson) }}</td>
+                  <td class="py-2 text-white">{{ formatarPValor(resultado()?.pValorSpearman) }}</td>
+                  <td class="py-2 text-white">{{ formatarPValor(resultado()?.pValorKendall) }}</td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-white">Significância</td>
+                  <td class="py-2 text-white">
+                    <span class="px-2 py-1 text-xs rounded-full" 
+                          [ngClass]="(resultado()?.pValorPearson ?? 1) < 0.05 ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'">
+                      {{ (resultado()?.pValorPearson ?? 1) < 0.05 ? '✓ Significativo' : '○ Não significativo' }}
+                    </span>
+                  </td>
+                  <td class="py-2 text-white">
+                    <span class="px-2 py-1 text-xs rounded-full" 
+                          [ngClass]="(resultado()?.pValorSpearman ?? 1) < 0.05 ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'">
+                      {{ (resultado()?.pValorSpearman ?? 1) < 0.05 ? '✓ Significativo' : '○ Não significativo' }}
+                    </span>
+                  </td>
+                  <td class="py-2 text-white">
+                    <span class="px-2 py-1 text-xs rounded-full" 
+                          [ngClass]="(resultado()?.pValorKendall ?? 1) < 0.05 ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'">
+                      {{ (resultado()?.pValorKendall ?? 1) < 0.05 ? '✓ Significativo' : '○ Não significativo' }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+  
+        <!-- Covariância e R² -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400">Covariância</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.covariancia) }}</div>
+            <div class="text-xs text-gray-400 mt-1">Medida de variância conjunta</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400">R² (Coeficiente de Determinação)</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.rQuadrado) }}</div>
+            <div class="text-xs text-gray-400 mt-1">{{ (Math.abs(resultado()?.rQuadrado ?? 0) * 100).toFixed(2) }}% da variância explicada</div>
+          </div>
+        </div>
+  
+        <!-- Interpretação -->
+        <div class="p-6 bg-primary-500/10 rounded-xl border border-primary-500/20">
+          <h4 class="text-lg font-semibold text-primary-400 mb-2">📌 Interpretação</h4>
+          <p class="text-gray-300 whitespace-pre-line">{{ resultado()?.interpretacao }}</p>
+        </div>
+  
+        <!-- Gráfico de dispersão -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📈 Diagrama de Dispersão</h4>
+          <div class="h-80">
+            <canvas #correlacaoChart></canvas>
+          </div>
+        </div>
+  
+        <!-- Tabela de dados -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📋 Dados</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-white/10">
+                  <th class="pb-2 text-gray-400">i</th>
+                  <th class="pb-2 text-gray-400">X</th>
+                  <th class="pb-2 text-gray-400">Y</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of [].constructor(resultado()?.x?.length); track i; let idx = $index) {
+                  <tr class="border-b border-white/5">
+                    <td class="py-2 text-white">{{ idx + 1 }}</td>
+                    <td class="py-2 text-white">{{ formatarNumero(resultado()?.x?.[idx]) }}</td>
+                    <td class="py-2 text-white">{{ formatarNumero(resultado()?.y?.[idx]) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+  </div>

@@ -1,0 +1,420 @@
+<div class="space-y-6">
+    <!-- Seleção do tipo de teste -->
+    <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+      <h4 class="text-lg font-semibold text-primary-400 mb-4">🎯 Tipo de Teste</h4>
+      
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-gray-300 mb-2">Categoria</label>
+          <select
+            [(ngModel)]="categoriaTeste"
+            (change)="atualizarTiposDisponiveis()"
+            class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white focus:outline-none focus:border-primary-500"
+          >
+            <option value="parametrico">Testes Paramétricos</option>
+            <option value="naoParametrico">Testes Não Paramétricos</option>
+            <option value="proporcao">Testes de Proporção</option>
+            <option value="categórico">Testes para Dados Categóricos</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">Teste Específico</label>
+          <select
+            [(ngModel)]="tipoTeste"
+            (change)="resetForm()"
+            class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white focus:outline-none focus:border-primary-500"
+          >
+            @for (teste of tiposDisponiveis(); track teste.value) {
+              <option [value]="teste.value">{{ teste.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      
+      <!-- Descrição do teste selecionado -->
+      @if (testeSelecionadoDescricao()) {
+        <div class="mt-4 p-3 bg-primary-500/10 rounded-lg text-sm text-gray-300">
+          {{ testeSelecionadoDescricao() }}
+        </div>
+      }
+    </div>
+    
+    <!-- Inputs baseados no tipo de teste -->
+    <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+      <h4 class="text-lg font-semibold text-primary-400 mb-4">📊 Dados para o Teste</h4>
+      
+      <!-- Testes com uma amostra -->
+      @if (['zTesteUmaAmostra', 'tTesteUmaAmostra', 'proporcaoUmaAmostra'].includes(tipoTeste())) {
+        <div class="space-y-4">
+          <div>
+            <label class="block text-gray-300 mb-2">Valores da amostra (separados por vírgula)</label>
+            <textarea
+              [(ngModel)]="inputAmostra1"
+              class="w-full h-24 px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 transition-colors"
+              placeholder="Ex: 10, 12, 15, 18, 20"
+            ></textarea>
+          </div>
+          
+          @if (tipoTeste() === 'proporcaoUmaAmostra') {
+            <div class="text-sm text-gray-400">
+              Ou informe diretamente:
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-300 mb-2">Sucessos</label>
+                <input
+                  type="number"
+                  [(ngModel)]="sucessos1"
+                  class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                >
+              </div>
+              <div>
+                <label class="block text-gray-300 mb-2">Total (n)</label>
+                <input
+                  type="number"
+                  [(ngModel)]="n1"
+                  class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                >
+              </div>
+            </div>
+          }
+          
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-gray-300 mb-2">Valor de referência (μ₀ / p₀)</label>
+              <input
+                type="number"
+                [(ngModel)]="valorReferencia"
+                class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+              >
+            </div>
+          </div>
+        </div>
+      }
+      
+      <!-- Testes com duas amostras -->
+      @if (['tTesteDuasAmostras', 'tTestePareado', 'mannWhitney', 'wilcoxon', 'proporcaoDuasAmostras'].includes(tipoTeste())) {
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-gray-300 mb-2">Amostra 1</label>
+              <textarea
+                [(ngModel)]="inputAmostra1"
+                class="w-full h-24 px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white"
+                placeholder="Valores da amostra 1"
+              ></textarea>
+            </div>
+            <div>
+              <label class="block text-gray-300 mb-2">Amostra 2</label>
+              <textarea
+                [(ngModel)]="inputAmostra2"
+                class="w-full h-24 px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white"
+                placeholder="Valores da amostra 2"
+              ></textarea>
+            </div>
+          </div>
+          
+          @if (tipoTeste() === 'proporcaoDuasAmostras') {
+            <div class="grid grid-cols-4 gap-4">
+              <div>
+                <label class="block text-gray-300 mb-2">Sucessos 1</label>
+                <input type="number" [(ngModel)]="sucessos1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+              </div>
+              <div>
+                <label class="block text-gray-300 mb-2">n₁</label>
+                <input type="number" [(ngModel)]="n1" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+              </div>
+              <div>
+                <label class="block text-gray-300 mb-2">Sucessos 2</label>
+                <input type="number" [(ngModel)]="sucessos2" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+              </div>
+              <div>
+                <label class="block text-gray-300 mb-2">n₂</label>
+                <input type="number" [(ngModel)]="n2" class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white">
+              </div>
+            </div>
+          }
+        </div>
+      }
+      
+      <!-- ANOVA -->
+      @if (tipoTeste() === 'anova' || tipoTeste() === 'kruskalWallis') {
+        <div>
+          <label class="block text-gray-300 mb-2">Grupos (um por linha, valores separados por vírgula)</label>
+          <textarea
+            [(ngModel)]="inputGrupos"
+            rows="6"
+            class="w-full px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white font-mono"
+            placeholder="Grupo 1: 10, 12, 15, 18&#10;Grupo 2: 8, 11, 14, 17&#10;Grupo 3: 9, 13, 16, 19"
+          ></textarea>
+          <p class="text-xs text-gray-400 mt-1">Cada linha representa um grupo. Separe os valores por vírgula.</p>
+        </div>
+      }
+      
+      <!-- Qui-quadrado -->
+      @if (tipoTeste() === 'quiQuadrado') {
+        <div>
+          <label class="block text-gray-300 mb-2">Tabela de contingência (valores separados por vírgula, linhas separadas por ponto e vírgula)</label>
+          <input
+            [(ngModel)]="inputTabela"
+            class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+            placeholder="Ex: 10,20,30;15,25,35"
+          >
+          <p class="text-xs text-gray-400 mt-1">Exemplo: 10,20,30;15,25,35 (2 linhas, 3 colunas)</p>
+        </div>
+      }
+      
+      <!-- Direção da hipótese -->
+      <div class="mt-4">
+        <label class="block text-gray-300 mb-2">Hipótese Alternativa</label>
+        <div class="flex gap-4">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="direcao"
+              [checked]="direcao() === 'bilateral'"
+              (change)="direcao.set('bilateral')"
+              class="w-4 h-4 text-primary-500"
+            >
+            <span class="text-white">Bilateral (≠)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="direcao"
+              [checked]="direcao() === 'unilateralDireita'"
+              (change)="direcao.set('unilateralDireita')"
+              class="w-4 h-4 text-primary-500"
+            >
+            <span class="text-white">Unilateral Direita (>)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="direcao"
+              [checked]="direcao() === 'unilateralEsquerda'"
+              (change)="direcao.set('unilateralEsquerda')"
+              class="w-4 h-4 text-primary-500"
+            >
+            <span class="text-white">Unilateral Esquerda (<)</span>
+          </label>
+        </div>
+      </div>
+      
+      <!-- Nível de confiança -->
+      <div class="mt-4">
+        <label class="block text-gray-300 mb-2">Nível de Confiança</label>
+        <select
+          [(ngModel)]="nivelConfianca"
+          class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+        >
+          <option [value]="0.90">90%</option>
+          <option [value]="0.95">95% (padrão)</option>
+          <option [value]="0.99">99%</option>
+        </select>
+      </div>
+    </div>
+    
+    <!-- Botão calcular -->
+    <button
+      class="w-full py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl font-bold text-white hover:shadow-[0_0_30px_rgba(14,165,233,0.5)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      [disabled]="!podeCalcular() || isLoading()"
+      (click)="calcular()"
+    >
+      @if (isLoading()) {
+        <div class="flex items-center justify-center gap-2">
+          <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+          <span>Executando teste...</span>
+        </div>
+      } @else {
+        <span>Executar Teste de Hipótese</span>
+      }
+    </button>
+    
+    <!-- Resultados -->
+    @if (resultado(); as res) {
+      <div class="space-y-6">
+        <!-- Cabeçalho do teste -->
+        <div class="p-6 bg-primary-500/10 rounded-xl border border-primary-500/20">
+          <h3 class="text-xl font-bold text-white mb-2">{{ res.nomeTeste }}</h3>
+          <p class="text-gray-300">{{ res.descricao }}</p>
+        </div>
+        
+        <!-- Hipóteses -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400 mb-1">Hipótese Nula (H₀)</div>
+            <div class="text-white font-mono">{{ res.hipoteseNula }}</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400 mb-1">Hipótese Alternativa (H₁)</div>
+            <div class="text-white font-mono">{{ res.hipoteseAlternativa }}</div>
+          </div>
+        </div>
+        
+        <!-- Estatísticas do teste -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📊 Estatísticas do Teste</h4>
+          
+          <div class="grid grid-cols-4 gap-4">
+            <div class="p-3 bg-dark-100/50 rounded-lg text-center">
+              <div class="text-sm text-gray-400">Estatística</div>
+              <div class="text-xl font-bold text-white">{{ formatarNumero(res.estatistica.valor) }}</div>
+            </div>
+            <div class="p-3 bg-dark-100/50 rounded-lg text-center">
+              <div class="text-sm text-gray-400">gl</div>
+              <div class="text-xl font-bold text-white">{{ res.estatistica.gl }}</div>
+            </div>
+            <div class="p-3 bg-dark-100/50 rounded-lg text-center">
+              <div class="text-sm text-gray-400">P-valor</div>
+              <div class="text-xl font-bold text-white" [class.text-green-400]="res.estatistica.pValor < 0.05">
+                {{ formatarPValor(res.estatistica.pValor) }}
+              </div>
+            </div>
+            <div class="p-3 bg-dark-100/50 rounded-lg text-center">
+              <div class="text-sm text-gray-400">Valor Crítico</div>
+              <div class="text-xl font-bold text-white">{{ formatarNumero(res.estatistica.valorCritico) }}</div>
+            </div>
+          </div>
+          
+          @if (res.estatistica.intervaloConfianca) {
+            <div class="mt-4 p-3 bg-dark-100/50 rounded-lg">
+              <div class="text-sm text-gray-400 mb-1">Intervalo de Confiança {{ res.estatistica.valorCritico === 1.96 ? 95 : 99 }}%</div>
+              <div class="text-white">
+                [{{ formatarNumero(res.estatistica.intervaloConfianca[0]) }}, 
+                 {{ formatarNumero(res.estatistica.intervaloConfianca[1]) }}]
+              </div>
+            </div>
+          }
+        </div>
+        
+        <!-- Decisão -->
+        <div class="p-6 rounded-xl border" 
+             [ngClass]="res.rejeitaH0 ? 'bg-green-500/10 border-green-500/20' : 'bg-yellow-500/10 border-yellow-500/20'">
+          <div class="flex items-center gap-3">
+            <div class="text-3xl">{{ res.rejeitaH0 ? '✅' : '⚠️' }}</div>
+            <div>
+              <div class="text-lg font-semibold text-white mb-1">
+                {{ res.rejeitaH0 ? 'Rejeitamos H₀' : 'Não rejeitamos H₀' }}
+              </div>
+              <p class="text-gray-300">{{ res.decisao }}</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Tamanho do efeito -->
+        @if (res.tamanhoEfeito !== undefined) {
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400 mb-1">Tamanho do Efeito</div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-xl font-bold text-white">{{ formatarNumero(res.tamanhoEfeito) }}</span>
+              <span class="text-gray-400">{{ res.interpretacaoTamanhoEfeito }}</span>
+            </div>
+          </div>
+        }
+        
+        <!-- Estatísticas descritivas -->
+        <div class="grid grid-cols-2 gap-4">
+          @if (res.media1 !== undefined) {
+            <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+              <div class="text-sm text-gray-400 mb-2">Grupo 1</div>
+              <div class="space-y-1 text-sm">
+                <div><span class="text-gray-400">Média:</span> <span class="text-white">{{ formatarNumero(res.media1) }}</span></div>
+                @if (res.desvio1) {
+                  <div><span class="text-gray-400">Desvio:</span> <span class="text-white">{{ formatarNumero(res.desvio1) }}</span></div>
+                }
+                @if (res.tamanhoAmostra1) {
+                  <div><span class="text-gray-400">n:</span> <span class="text-white">{{ res.tamanhoAmostra1 }}</span></div>
+                }
+              </div>
+            </div>
+          }
+          
+          @if (res.media2 !== undefined) {
+            <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+              <div class="text-sm text-gray-400 mb-2">Grupo 2</div>
+              <div class="space-y-1 text-sm">
+                <div><span class="text-gray-400">Média:</span> <span class="text-white">{{ formatarNumero(res.media2) }}</span></div>
+                @if (res.desvio2) {
+                  <div><span class="text-gray-400">Desvio:</span> <span class="text-white">{{ formatarNumero(res.desvio2) }}</span></div>
+                }
+                @if (res.tamanhoAmostra2) {
+                  <div><span class="text-gray-400">n:</span> <span class="text-white">{{ res.tamanhoAmostra2 }}</span></div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        
+        <!-- Pressupostos - CORRIGIDO: verificações explícitas de existência -->
+        @if (res.pressupostosAtendidos && res.pressupostosAtendidos.length > 0) {
+          <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+            <h4 class="text-lg font-semibold text-primary-400 mb-4">🔍 Verificação de Pressupostos</h4>
+            
+            <div class="mb-3">
+              <div class="text-sm text-gray-400 mb-1">✅ Atendidos:</div>
+              <ul class="list-disc list-inside text-gray-300">
+                @for (item of res.pressupostosAtendidos; track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+        
+        @if (res.pressupostosViolados && res.pressupostosViolados.length > 0) {
+          <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+            <h4 class="text-lg font-semibold text-primary-400 mb-4">🔍 Verificação de Pressupostos</h4>
+            
+            <div>
+              <div class="text-sm text-gray-400 mb-1">⚠️ Violados:</div>
+              <ul class="list-disc list-inside text-yellow-300">
+                @for (item of res.pressupostosViolados; track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            </div>
+            <p class="text-sm text-gray-400 mt-2">
+              Considere usar um teste não paramétrico ou interpretar os resultados com cautela.
+            </p>
+          </div>
+        }
+        
+        <!-- Interpretação completa -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📝 Interpretação</h4>
+          <p class="text-gray-300 whitespace-pre-line">{{ res.interpretacao }}</p>
+        </div>
+        
+        <!-- Tabela de dados (para qui-quadrado) -->
+        @if (tipoTeste() === 'quiQuadrado' && tabelaCalculada().length > 0) {
+          <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+            <h4 class="text-lg font-semibold text-primary-400 mb-4">📋 Tabela de Contingência</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left">
+                <thead>
+                  <tr class="border-b border-white/10">
+                    <th class="pb-2 text-gray-400"></th>
+                    @for (j of [].constructor(tabelaCalculada()[0].length || 0); track j; let col = $index) {
+                      <th class="pb-2 text-gray-400">Col {{ col + 1 }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of tabelaCalculada(); track $index; let i = $index) {
+                    <tr class="border-b border-white/5">
+                      <td class="py-2 text-white font-semibold">Linha {{ i + 1 }}</td>
+                      @for (valor of linha; track $index; let j = $index) {
+                        <td class="py-2 text-white">{{ valor }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>

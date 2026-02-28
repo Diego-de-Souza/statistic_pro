@@ -1,0 +1,565 @@
+<div class="space-y-6">
+    <!-- Seleção do tipo de ANOVA -->
+    <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+      <h4 class="text-lg font-semibold text-primary-400 mb-4">🔬 Tipo de ANOVA</h4>
+      
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-gray-300 mb-2">Tipo de ANOVA</label>
+          <select
+            [(ngModel)]="tipoAnova"
+            (change)="resetForm()"
+            class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white focus:outline-none focus:border-primary-500"
+          >
+            <option value="umFator">ANOVA de um fator (one-way)</option>
+            <option value="doisFatores">ANOVA de dois fatores (two-way)</option>
+            <option value="medidasRepetidas">ANOVA com medidas repetidas</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">Nível de Confiança</label>
+          <select
+            [(ngModel)]="nivelConfianca"
+            class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+          >
+            <option [value]="0.90">90%</option>
+            <option [value]="0.95">95% (padrão)</option>
+            <option [value]="0.99">99%</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    
+    <!-- ANOVA de um fator -->
+    @if (tipoAnova() === 'umFator') {
+      <div class="space-y-6">
+        <!-- Configuração dos grupos -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <div class="flex justify-between items-center mb-4">
+            <h4 class="text-lg font-semibold text-primary-400">📊 Grupos</h4>
+            <button
+              class="px-4 py-2 glass-card rounded-lg text-white hover:bg-white/5 transition-colors"
+              (click)="adicionarGrupo()"
+            >
+              + Adicionar Grupo
+            </button>
+          </div>
+          
+          @for (grupo of grupos(); track grupo.nome; let i = $index) {
+            <div class="mb-6 p-4 bg-dark-100/50 rounded-lg border border-white/5">
+              <div class="flex justify-between items-center mb-3">
+                <h5 class="text-white font-semibold">Grupo {{ i + 1 }}</h5>
+                @if (grupos().length > 2) {
+                  <button
+                    class="text-red-400 hover:text-red-300 transition-colors"
+                    (click)="removerGrupo(i)"
+                  >
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                }
+              </div>
+              
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-gray-300 mb-2">Nome do Grupo</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="grupo.nome"
+                    class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                    placeholder="Ex: Controle"
+                  >
+                </div>
+                <div>
+                  <label class="block text-gray-300 mb-2">Valores (separados por vírgula)</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="grupo.valoresInput"
+                    (input)="atualizarGrupo(i)"
+                    class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                    placeholder="Ex: 10, 12, 15, 18, 20"
+                  >
+                </div>
+              </div>
+              
+              @if (grupo.valores.length > 0) {
+                <div class="mt-2 text-sm text-gray-400">
+                  n = {{ grupo.valores.length }} | Média = {{ grupo.media.toFixed(2) }}
+                </div>
+              }
+            </div>
+          }
+        </div>
+        
+        <!-- Testes post-hoc -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">🔍 Testes Post-hoc</h4>
+          
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-gray-300 mb-2">Teste post-hoc</label>
+              <select
+                [(ngModel)]="testePostHoc"
+                class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+              >
+                <option value="">Nenhum</option>
+                <option value="tukey">Tukey HSD</option>
+                <option value="bonferroni">Bonferroni</option>
+                <option value="scheffe">Scheffé</option>
+                <option value="dunnett">Dunnett (vs. controle)</option>
+                <option value="lsd">LSD de Fisher</option>
+              </select>
+            </div>
+            
+            @if (testePostHoc() === 'dunnett') {
+              <div>
+                <label class="block text-gray-300 mb-2">Grupo Controle</label>
+                <select
+                  [(ngModel)]="grupoControle"
+                  class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                >
+                  @for (grupo of grupos(); track grupo.nome) {
+                    <option [value]="grupo.nome">{{ grupo.nome }}</option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+    
+    <!-- ANOVA de dois fatores -->
+    @if (tipoAnova() === 'doisFatores') {
+      <div class="space-y-6">
+        <!-- Configuração dos fatores -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <h5 class="text-white font-semibold mb-3">Fator A</h5>
+            <div class="mb-3">
+              <label class="block text-gray-300 mb-2">Nome do fator</label>
+              <input
+                type="text"
+                [(ngModel)]="fatorA.nome"
+                class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                placeholder="Ex: Tratamento"
+              >
+            </div>
+            <div>
+              <label class="block text-gray-300 mb-2">Níveis (separados por vírgula)</label>
+              <input
+                type="text"
+                [(ngModel)]="fatorA.niveisInput"
+                (input)="atualizarFatores()"
+                class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                placeholder="Ex: Controle, Baixo, Alto"
+              >
+            </div>
+          </div>
+          
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <h5 class="text-white font-semibold mb-3">Fator B</h5>
+            <div class="mb-3">
+              <label class="block text-gray-300 mb-2">Nome do fator</label>
+              <input
+                type="text"
+                [(ngModel)]="fatorB.nome"
+                class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                placeholder="Ex: Gênero"
+              >
+            </div>
+            <div>
+              <label class="block text-gray-300 mb-2">Níveis (separados por vírgula)</label>
+              <input
+                type="text"
+                [(ngModel)]="fatorB.niveisInput"
+                (input)="atualizarFatores()"
+                class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                placeholder="Ex: Masculino, Feminino"
+              >
+            </div>
+          </div>
+        </div>
+        
+        <!-- Inclusão de dados -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📋 Dados</h4>
+          
+          <div class="mb-4">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                [(ngModel)]="incluirInteracao"
+                class="w-4 h-4 text-primary-500"
+              >
+              <span class="text-white">Incluir termo de interação</span>
+            </label>
+          </div>
+          
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-white/10">
+                  <th class="pb-2 text-gray-400">{{ fatorA.nome() || 'Fator A' }}</th>
+                  <th class="pb-2 text-gray-400">{{ fatorB.nome() || 'Fator B' }}</th>
+                  <th class="pb-2 text-gray-400">Replicação</th>
+                  <th class="pb-2 text-gray-400">Valor</th>
+                  <th class="pb-2 text-gray-400"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (linha of dadosDoisFatores(); track $index; let i = $index) {
+                  <tr class="border-b border-white/5">
+                    <td class="py-2">
+                      <select
+                        [(ngModel)]="linha.fatorA"
+                        class="w-full px-2 py-1 bg-dark-100 border border-white/10 rounded text-white text-sm"
+                      >
+                        @for (nivel of fatorA.niveis(); track nivel) {
+                          <option [value]="nivel">{{ nivel }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td class="py-2">
+                      <select
+                        [(ngModel)]="linha.fatorB"
+                        class="w-full px-2 py-1 bg-dark-100 border border-white/10 rounded text-white text-sm"
+                      >
+                        @for (nivel of fatorB.niveis(); track nivel) {
+                          <option [value]="nivel">{{ nivel }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td class="py-2">
+                      <input
+                        type="number"
+                        [(ngModel)]="linha.replicacao"
+                        min="1"
+                        class="w-20 px-2 py-1 bg-dark-100 border border-white/10 rounded text-white text-sm"
+                      >
+                    </td>
+                    <td class="py-2">
+                      <input
+                        type="number"
+                        [(ngModel)]="linha.valor"
+                        step="any"
+                        class="w-24 px-2 py-1 bg-dark-100 border border-white/10 rounded text-white text-sm"
+                      >
+                    </td>
+                    <td class="py-2">
+                      <button
+                        class="text-red-400 hover:text-red-300"
+                        (click)="removerLinhaDoisFatores(i)"
+                      >
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          
+          <button
+            class="mt-4 px-4 py-2 glass-card rounded-lg text-white hover:bg-white/5 transition-colors"
+            (click)="adicionarLinhaDoisFatores()"
+          >
+            + Adicionar observação
+          </button>
+        </div>
+      </div>
+    }
+    
+    <!-- Botão calcular -->
+    <button
+      class="w-full py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl font-bold text-white hover:shadow-[0_0_30px_rgba(14,165,233,0.5)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      [disabled]="!podeCalcular() || isLoading()"
+      (click)="calcular()"
+    >
+      @if (isLoading()) {
+        <div class="flex items-center justify-center gap-2">
+          <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+          <span>Calculando ANOVA...</span>
+        </div>
+      } @else {
+        <span>Calcular ANOVA</span>
+      }
+    </button>
+    
+    <!-- Resultados -->
+    @if (resultado(); as res) {
+      <div class="space-y-6">
+        <!-- Cabeçalho -->
+        <div class="p-6 bg-primary-500/10 rounded-xl border border-primary-500/20">
+          <h3 class="text-xl font-bold text-white mb-2">{{ res.nomeTeste }}</h3>
+          <p class="text-gray-300">{{ res.descricao }}</p>
+        </div>
+        
+        <!-- Tabela ANOVA -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📊 Tabela ANOVA</h4>
+          
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-white/10">
+                  <th class="pb-2 text-gray-400">Fonte</th>
+                  <th class="pb-2 text-gray-400">SQ</th>
+                  <th class="pb-2 text-gray-400">gl</th>
+                  <th class="pb-2 text-gray-400">MQ</th>
+                  <th class="pb-2 text-gray-400">F</th>
+                  <th class="pb-2 text-gray-400">p-valor</th>
+                  <th class="pb-2 text-gray-400"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (res.tipo === 'umFator') {
+                  <!-- Usando uma variável para evitar type assertion -->
+                  @let resUmFator = resultadoUmFator();
+                  @if (resUmFator) {
+                    @for (i of [0,1,2]; track i) {
+                      <tr class="border-b border-white/5">
+                        <td class="py-2 text-white">{{ resUmFator.tabelaAnova.fonte[i] }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resUmFator.tabelaAnova.sq[i]) }}</td>
+                        <td class="py-2 text-white">{{ resUmFator.tabelaAnova.gl[i] }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resUmFator.tabelaAnova.mq[i]) }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resUmFator.tabelaAnova.F[i]) }}</td>
+                        <td class="py-2 text-white">{{ formatarPValor(resUmFator.tabelaAnova.pValor[i]) }}</td>
+                        <td class="py-2">
+                          @if (resUmFator.tabelaAnova.significativo[i]) {
+                            <span class="px-2 py-1 text-xs bg-green-500/20 text-green-300 rounded-full">✓</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  }
+                }
+                
+                @if (res.tipo === 'doisFatores') {
+                  <!-- Usando a função auxiliar para acessar o resultado -->
+                  @if (isResultadoDoisFatores()) {
+                    @let resDoisFatores = resultadoDoisFatores();
+                    @if (resDoisFatores) {
+                      <tr class="border-b border-white/5">
+                        <td class="py-2 text-white">{{ resDoisFatores.fatorA.nome }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.fatorA.sq) }}</td>
+                        <td class="py-2 text-white">{{ resDoisFatores.fatorA.gl }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.fatorA.mq) }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.fatorA.F) }}</td>
+                        <td class="py-2 text-white">{{ formatarPValor(resDoisFatores.fatorA.pValor) }}</td>
+                        <td class="py-2">
+                          @if (resDoisFatores.fatorA.significativo) {
+                            <span class="px-2 py-1 text-xs bg-green-500/20 text-green-300 rounded-full">✓</span>
+                          }
+                        </td>
+                      </tr>
+                      <tr class="border-b border-white/5">
+                        <td class="py-2 text-white">{{ resDoisFatores.fatorB.nome }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.fatorB.sq) }}</td>
+                        <td class="py-2 text-white">{{ resDoisFatores.fatorB.gl }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.fatorB.mq) }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.fatorB.F) }}</td>
+                        <td class="py-2 text-white">{{ formatarPValor(resDoisFatores.fatorB.pValor) }}</td>
+                        <td class="py-2">
+                          @if (resDoisFatores.fatorB.significativo) {
+                            <span class="px-2 py-1 text-xs bg-green-500/20 text-green-300 rounded-full">✓</span>
+                          }
+                        </td>
+                      </tr>
+                      @if (resDoisFatores.interacao) {
+                        <tr class="border-b border-white/5">
+                          <td class="py-2 text-white">Interação (A×B)</td>
+                          <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.interacao.sq) }}</td>
+                          <td class="py-2 text-white">{{ resDoisFatores.interacao.gl }}</td>
+                          <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.interacao.mq) }}</td>
+                          <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.interacao.F) }}</td>
+                          <td class="py-2 text-white">{{ formatarPValor(resDoisFatores.interacao.pValor) }}</td>
+                          <td class="py-2">
+                            @if (resDoisFatores.interacao.significativo) {
+                              <span class="px-2 py-1 text-xs bg-green-500/20 text-green-300 rounded-full">✓</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                      <tr class="border-b border-white/5">
+                        <td class="py-2 text-white">Erro</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.erro.sq) }}</td>
+                        <td class="py-2 text-white">{{ resDoisFatores.erro.gl }}</td>
+                        <td class="py-2 text-white">{{ formatarNumero(resDoisFatores.erro.mq) }}</td>
+                        <td class="py-2 text-white">-</td>
+                        <td class="py-2 text-white">-</td>
+                        <td class="py-2"></td>
+                      </tr>
+                      <tr class="border-b border-white/5 font-semibold">
+                        <td class="py-2 text-white">Total</td>
+                        <td class="py-2 text-white">{{ formatarNumero(res.sqTotal) }}</td>
+                        <td class="py-2 text-white">{{ res.totalObservacoes - 1 }}</td>
+                        <td class="py-2 text-white">-</td>
+                        <td class="py-2 text-white">-</td>
+                        <td class="py-2 text-white">-</td>
+                        <td class="py-2"></td>
+                      </tr>
+                    }
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <!-- Estatísticas descritivas -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          @for (grupo of res.grupos; track grupo.nome) {
+            <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+              <div class="text-sm text-gray-400 mb-1">{{ grupo.nome }}</div>
+              <div class="text-xl font-bold text-white">{{ formatarNumero(grupo.media) }}</div>
+              <div class="flex justify-between text-xs text-gray-400 mt-2">
+                <span>n = {{ grupo.tamanho }}</span>
+                <span>DP = {{ formatarNumero(grupo.desvio) }}</span>
+              </div>
+            </div>
+          }
+        </div>
+        
+        <!-- Tamanho do efeito -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400">η² (eta-quadrado)</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(res.etaQuadrado) }}</div>
+            <div class="text-xs text-gray-400 mt-1">{{ res.interpretacaoEfeito }}</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400">ω² (ômega-quadrado)</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(res.omegaQuadrado) }}</div>
+          </div>
+        </div>
+        
+        <!-- Testes post-hoc -->
+        @if (res.testesPostHoc) {
+          <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+            <h4 class="text-lg font-semibold text-primary-400 mb-4">🔍 Testes Post-hoc ({{ res.testesPostHoc.tipo }})</h4>
+            
+            <div class="overflow-x-auto">
+              <table class="w-full text-left">
+                <thead>
+                  <tr class="border-b border-white/10">
+                    <th class="pb-2 text-gray-400">Comparação</th>
+                    <th class="pb-2 text-gray-400">Diferença</th>
+                    <th class="pb-2 text-gray-400">Erro Padrão</th>
+                    <th class="pb-2 text-gray-400">Estatística</th>
+                    <th class="pb-2 text-gray-400">p-valor</th>
+                    <th class="pb-2 text-gray-400">IC 95%</th>
+                    <th class="pb-2 text-gray-400"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (comp of res.testesPostHoc.comparacoes; track comp.grupo1 + comp.grupo2) {
+                    <tr class="border-b border-white/5">
+                      <td class="py-2 text-white">{{ comp.grupo1 }} vs {{ comp.grupo2 }}</td>
+                      <td class="py-2 text-white">{{ formatarNumero(comp.diferenca) }}</td>
+                      <td class="py-2 text-white">{{ formatarNumero(comp.erroPadrao) }}</td>
+                      <td class="py-2 text-white">{{ formatarNumero(comp.estatistica) }}</td>
+                      <td class="py-2 text-white">{{ formatarPValor(comp.pValor) }}</td>
+                      <td class="py-2 text-white">[{{ formatarNumero(comp.icInferior) }}, {{ formatarNumero(comp.icSuperior) }}]</td>
+                      <td class="py-2">
+                        @if (comp.significativo) {
+                          <span class="px-2 py-1 text-xs bg-green-500/20 text-green-300 rounded-full">✓</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+        
+        <!-- Verificação de pressupostos -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">🔍 Verificação de Pressupostos</h4>
+          
+          <div class="space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-6 text-center">
+                @if (res.pressupostos.normalidade.atendido) {
+                  <span class="text-green-400">✅</span>
+                } @else {
+                  <span class="text-yellow-400">⚠️</span>
+                }
+              </div>
+              <div>
+                <span class="text-white">Normalidade:</span>
+                <span class="text-gray-400 ml-2">
+                  @if (res.pressupostos.normalidade.atendido) {
+                    Atendido
+                  } @else {
+                    Violado (considere usar teste não paramétrico)
+                  }
+                </span>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+              <div class="w-6 text-center">
+                @if (res.pressupostos.homogeneidade.atendido) {
+                  <span class="text-green-400">✅</span>
+                } @else {
+                  <span class="text-yellow-400">⚠️</span>
+                }
+              </div>
+              <div>
+                <span class="text-white">Homogeneidade de variâncias:</span>
+                <span class="text-gray-400 ml-2">
+                  @if (res.pressupostos.homogeneidade.atendido) {
+                    Atendido (p = {{ formatarPValor(res.pressupostos.homogeneidade.pValorLevene) }})
+                  } @else {
+                    Violado - use teste de Welch ou transformação de dados
+                  }
+                </span>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+              <div class="w-6 text-center">
+                <span class="text-green-400">✅</span>
+              </div>
+              <div>
+                <span class="text-white">Independência:</span>
+                <span class="text-gray-400 ml-2">Assumida pelo delineamento</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Interpretação -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📝 Interpretação</h4>
+          <p class="text-gray-300 whitespace-pre-line">{{ res.interpretacao }}</p>
+        </div>
+        
+        <!-- Gráficos -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Boxplot -->
+          <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+            <h4 class="text-lg font-semibold text-primary-400 mb-4">📦 Boxplot por Grupo</h4>
+            <div class="h-64">
+              <canvas #boxplotChart></canvas>
+            </div>
+          </div>
+          
+          <!-- Médias com IC -->
+          <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+            <h4 class="text-lg font-semibold text-primary-400 mb-4">📊 Médias com Intervalo de Confiança</h4>
+            <div class="h-64">
+              <canvas #mediasChart></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+

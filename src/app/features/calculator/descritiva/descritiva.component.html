@@ -1,0 +1,253 @@
+<div class="space-y-6">
+    <!-- Input de dados -->
+    <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+      <h4 class="text-lg font-semibold text-primary-400 mb-4">📊 Dados de Entrada</h4>
+      
+      <div class="mb-4">
+        <label class="block text-gray-300 mb-2">Valores (separados por vírgula)</label>
+        <textarea
+          [(ngModel)]="dadosInput"
+          class="w-full h-32 px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 transition-colors"
+          placeholder="Ex: 10, 20, 30, 40, 50"
+        ></textarea>
+      </div>
+      
+      @if (dadosProcessados().length > 0) {
+        <div class="p-3 bg-primary-500/10 rounded-lg">
+          <span class="text-gray-400">N = {{ dadosProcessados().length }} observações</span>
+          <div class="text-white font-mono mt-1">
+            [ {{ dadosProcessados().join(', ') }} ]
+          </div>
+        </div>
+      }
+    </div>
+    
+    <!-- Opções de análise -->
+    <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+      <h4 class="text-lg font-semibold text-primary-400 mb-4">⚙️ Configurações</h4>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Tipo de dado -->
+        <div>
+          <label class="block text-gray-300 mb-2">Tipo de Dado</label>
+          <div class="flex gap-4">
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                [checked]="tipoDado() === 'populacional'"
+                (change)="tipoDado.set('populacional')"
+                class="w-4 h-4 text-primary-500"
+              >
+              <span class="text-white">Populacional (n)</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                [checked]="tipoDado() === 'amostral'"
+                (change)="tipoDado.set('amostral')"
+                class="w-4 h-4 text-primary-500"
+              >
+              <span class="text-white">Amostral (n-1)</span>
+            </label>
+          </div>
+        </div>
+        
+        <!-- Tipo de análise -->
+        <div>
+          <label class="block text-gray-300 mb-2">Tipo de Análise</label>
+          <div class="flex gap-4">
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                [checked]="tipoAnalise() === 'naoAgrupada'"
+                (change)="tipoAnalise.set('naoAgrupada')"
+                class="w-4 h-4 text-primary-500"
+              >
+              <span class="text-white">Não Agrupada</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                [checked]="tipoAnalise() === 'agrupada'"
+                (change)="tipoAnalise.set('agrupada')"
+                class="w-4 h-4 text-primary-500"
+              >
+              <span class="text-white">Agrupada em classes</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Configurações para análise agrupada -->
+      @if (tipoAnalise() === 'agrupada') {
+        <div class="mt-4 p-4 bg-dark-100/50 rounded-lg">
+          <h5 class="text-white font-semibold mb-3">Configuração das Classes</h5>
+          
+          <div class="grid grid-cols-2 gap-4 mb-3">
+            <div>
+              <label class="flex items-center gap-2">
+                <input
+                  type="radio"
+                  [checked]="metodoClasses() === 'auto'"
+                  (change)="metodoClasses.set('auto')"
+                  class="w-4 h-4 text-primary-500"
+                >
+                <span class="text-white">Automático (√n)</span>
+              </label>
+            </div>
+            <div>
+              <label class="flex items-center gap-2">
+                <input
+                  type="radio"
+                  [checked]="metodoClasses() === 'manual'"
+                  (change)="metodoClasses.set('manual')"
+                  class="w-4 h-4 text-primary-500"
+                >
+                <span class="text-white">Manual</span>
+              </label>
+            </div>
+          </div>
+          
+          @if (metodoClasses() === 'manual') {
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-gray-300 mb-2">Número de classes (k)</label>
+                <input
+                  type="number"
+                  [ngModel]="numeroClasses()"
+                  (ngModelChange)="numeroClasses.set($event)"
+                  min="2"
+                  max="20"
+                  class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                >
+              </div>
+              <div>
+                <label class="block text-gray-300 mb-2">Amplitude (h)</label>
+                <input
+                  type="number"
+                  [ngModel]="amplitudeClasse()"
+                  (ngModelChange)="amplitudeClasse.set($event)"
+                  min="0.1"
+                  step="0.1"
+                  class="w-full px-4 py-2 bg-dark-100 border border-white/10 rounded-lg text-white"
+                >
+              </div>
+            </div>
+          }
+          
+          <!-- Preview das classes -->
+          @if (classesPreview().length > 0) {
+            <div class="mt-3">
+              <label class="block text-gray-300 mb-2">Prévia das classes:</label>
+              <div class="grid grid-cols-2 gap-2 text-sm">
+                @for (c of classesPreview(); track c.classe) {
+                  <div class="text-gray-400">
+                    {{ c.classe }}: {{ c.fi }} obs
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+    
+    <!-- Botão calcular -->
+    <button
+      class="w-full py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl font-bold text-white hover:shadow-[0_0_30px_rgba(14,165,233,0.5)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      [disabled]="!podeCalcular() || isLoading()"
+      (click)="calcular()"
+    >
+      @if (isLoading()) {
+        <div class="flex items-center justify-center gap-2">
+          <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+          <span>Calculando...</span>
+        </div>
+      } @else {
+        <span>Calcular Estatísticas Descritivas</span>
+      }
+    </button>
+    
+    <!-- Resultados -->
+    @if (resultado(); as res) {
+      <div class="space-y-6">
+        <!-- Cabeçalho -->
+        <div class="p-4 bg-primary-500/10 rounded-xl border border-primary-500/20">
+          <div class="flex justify-between items-center">
+            <h3 class="text-xl font-bold text-white">
+              {{ res.tipoAnalise === 'naoAgrupada' ? '📊 Análise Não Agrupada' : '📋 Análise Agrupada' }}
+            </h3>
+            <span class="text-sm text-gray-400">
+              {{ res.tipoDado === 'populacional' ? 'Populacional' : 'Amostral' }} • n = {{ res.n }}
+            </span>
+          </div>
+        </div>
+        
+        <!-- Medidas resumo -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📈 Medidas Resumo</h4>
+          <app-medidas-resumo
+            [medidas]="res.medidasPosicao"
+            [dispersao]="res.medidasDispersao"
+            [forma]="res.medidasForma"
+          ></app-medidas-resumo>
+        </div>
+        
+        <!-- Tabela de frequência -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📋 Tabela de Frequência</h4>
+          
+          <!-- Usando type assertion para resolver o problema de tipo -->
+          @if (res.tipoAnalise === 'naoAgrupada') {
+            <app-tabela-frequencia
+              [tipo]="'naoAgrupada'"
+              [dadosNaoAgrupados]="$any(res.tabelaFrequencia)"
+            ></app-tabela-frequencia>
+          } @else {
+            <app-tabela-frequencia
+              [tipo]="'agrupada'"
+              [dadosAgrupados]="$any(res.tabelaFrequencia)"
+            ></app-tabela-frequencia>
+          }
+        </div>
+        
+        <!-- Outliers -->
+        @if (res.ordenacao.outliers && res.ordenacao.outliers.length > 0) {
+          <div class="p-4 bg-yellow-500/10 rounded-xl border border-yellow-500/20">
+            <div class="flex items-start gap-3">
+              <div class="text-2xl">⚠️</div>
+              <div>
+                <h5 class="text-white font-semibold mb-1">Outliers Detectados</h5>
+                <p class="text-gray-300">
+                  Valores atípicos: {{ formatarListaNumeros(res.ordenacao.outliers) }}
+                </p>
+              </div>
+            </div>
+          </div>
+        }
+        
+        <!-- Interpretações -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <h5 class="text-primary-400 font-semibold mb-2">📊 Posição</h5>
+            <p class="text-gray-300 text-sm whitespace-pre-line">{{ res.interpretacoes.posicao }}</p>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <h5 class="text-secondary-400 font-semibold mb-2">📏 Dispersão</h5>
+            <p class="text-gray-300 text-sm whitespace-pre-line">{{ res.interpretacoes.dispersao }}</p>
+          </div>
+          @if (res.interpretacoes.forma) {
+            <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+              <h5 class="text-accent-400 font-semibold mb-2">📐 Forma</h5>
+              <p class="text-gray-300 text-sm whitespace-pre-line">{{ res.interpretacoes.forma }}</p>
+            </div>
+          }
+        </div>
+        
+        <!-- Resumo geral -->
+        <div class="p-4 bg-dark-100/50 rounded-xl border border-white/5">
+          <p class="text-gray-300 whitespace-pre-line">{{ res.interpretacoes.geral }}</p>
+        </div>
+      </div>
+    }
+  </div>

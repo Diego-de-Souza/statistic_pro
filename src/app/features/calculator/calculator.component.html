@@ -1,0 +1,220 @@
+<div class="min-h-screen">
+  <!-- Hero Section -->
+  <section class="relative h-screen flex items-center justify-center overflow-hidden">
+    <!-- Fundo com gradiente animado -->
+    <div class="absolute inset-0 bg-gradient-to-br from-primary-600/20 via-secondary-600/20 to-accent-600/20 animate-gradient"></div>
+    
+    <!-- Círculos decorativos -->
+    <div class="absolute top-20 left-20 w-64 h-64 bg-primary-500/30 rounded-full blur-3xl animate-float"></div>
+    <div class="absolute bottom-20 right-20 w-96 h-96 bg-secondary-500/30 rounded-full blur-3xl animate-float animation-delay-2000"></div>
+    
+    <!-- Conteúdo do Hero -->
+    <div class="relative z-10 text-center max-w-6xl mx-auto px-4">
+      <h1 
+        class="text-7xl md:text-8xl font-bold mb-6 gradient-text animate-slide-down"
+        appAnimateOnScroll
+        animation="slide-down"
+      >
+        Statistica Pro
+      </h1>
+      
+      <p 
+        class="text-xl md:text-2xl text-gray-300 mb-12 max-w-3xl mx-auto animate-slide-up"
+        appAnimateOnScroll
+        animation="slide-up"
+        [delay]="200"
+      >
+        Análise estatística avançada com uma experiência visual extraordinária
+      </p>
+
+      <!-- Cards de estatísticas rápidas -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-12">
+        @for (stat of quickStats; track stat.label) {
+          <div 
+            class="glass-card p-6 hover-lift"
+            appAnimateOnScroll
+            animation="scale-in"
+            [delay]="stat.delay"
+          >
+            <div class="text-4xl font-bold gradient-text mb-2">{{ stat.value }}</div>
+            <div class="text-gray-400">{{ stat.label }}</div>
+          </div>
+        }
+      </div>
+
+      <!-- Botões de ação -->
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <button 
+          class="px-8 py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl font-semibold text-white hover:shadow-[0_0_30px_rgba(14,165,233,0.5)] transition-all duration-300 hover:-translate-y-1"
+          (click)="scrollToCalculator()"
+        >
+          Começar Análise
+        </button>
+        <button 
+          class="px-8 py-4 glass-card rounded-xl font-semibold text-white hover:bg-white/10 transition-all duration-300 hover:-translate-y-1"
+          (click)="router.navigate(['/glossary'])"
+        >
+          Explorar Glossário
+        </button>
+      </div>
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+      <div class="w-6 h-10 border-2 border-white/30 rounded-full flex justify-center">
+        <div class="w-1 h-2 bg-white/50 rounded-full mt-2 animate-pulse"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Calculator Section -->
+  <section class="py-20 px-4" id="calculator">
+    <div class="max-w-7xl mx-auto">
+      <h2 
+        class="text-5xl font-bold text-center mb-16 gradient-text"
+        appAnimateOnScroll
+        animation="slide-up"
+      >
+        Calculadora Estatística
+      </h2>
+
+      <div class="grid grid-cols-1 gap-8">
+                <!-- Painel de selecao de modulo -->
+        <div 
+          class="glass-card p-8"
+          appAnimateOnScroll
+          animation="slide-up"
+          [delay]="200"
+        >
+          <h3 class="text-2xl font-bold text-white mb-6">Modulos Estatisticos</h3>
+
+          <div class="mb-6">
+            <label class="block text-gray-300 mb-2">Tipo de Analise Estatistica</label>
+            <div class="grid grid-cols-2 gap-3">
+              <app-tipo-calc-button 
+                *ngFor="let tipo of tiposCalculo; trackBy: trackTipoByValue" 
+                [label]="tipo.label" 
+                [selected]="tipoCalculo() === tipo.value" 
+                [tipo]="tipo" 
+                (select)="applyTipo($event)"
+              ></app-tipo-calc-button>
+            </div>
+          </div>
+        </div>
+        <!-- Painel de resultados (dinamico por tipo de calculo) -->
+        <div 
+          class="glass-card p-8"
+          appAnimateOnScroll
+          animation="slide-up"
+          [delay]="400"
+        >
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="text-2xl font-bold text-white">📈 Resultados</h3>
+            
+          </div>
+
+            @switch (tipoCalculo()) {
+              <!-- Análise Descritiva -->
+              @case ('descritiva') {
+                <app-descritiva></app-descritiva>
+              }
+
+              <!-- Regressão Linear -->
+              @case ('regressao') {
+                <app-regressao></app-regressao>
+              }
+
+              <!-- Correlação -->
+              @case ('correlacao') {
+                <app-correlacao></app-correlacao>
+              }
+
+              <!-- ANOVA -->
+              @case ('anova') {
+                <app-anova></app-anova>
+              }
+
+              <!-- Teste de Hipótese -->
+              @case ('testeHipotese') {
+                <app-teste-hipotese></app-teste-hipotese>
+              }
+
+              <!-- Probabilidade -->
+              @case ('probabilidade') {
+                <app-probabilidade></app-probabilidade>
+              }
+
+              <!-- Fallback -->
+              @default {
+                <div class="flex flex-col items-center justify-center py-12 text-center">
+                  <div class="text-6xl mb-4">🔧</div>
+                  <p class="text-gray-400 mb-2">Módulo em desenvolvimento</p>
+                  <p class="text-sm text-gray-500">Em breve você poderá usar esta análise</p>
+                </div>
+              }
+            }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="py-20 px-4 bg-dark-200/50">
+    <div class="max-w-7xl mx-auto">
+      <h2 
+        class="text-5xl font-bold text-center mb-16 gradient-text"
+        appAnimateOnScroll
+        animation="slide-up"
+      >
+        Recursos Poderosos
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        @for (feature of features; track feature.title) {
+          <app-animated-card
+            [title]="feature.title"
+            [subtitle]="feature.subtitle"
+            [badge]="feature.badge"
+            [linkText]="'Saiba mais'"
+            (onClick)="router.navigate(['/glossary'])"
+            appAnimateOnScroll
+            animation="scale-in"
+            [delay]="feature.delay"
+          >
+            <div icon class="text-3xl">{{ feature.icon }}</div>
+            <p class="text-sm text-gray-400">{{ feature.description }}</p>
+          </app-animated-card>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="py-20 px-4">
+    <div class="max-w-4xl mx-auto text-center">
+      <div 
+        class="glass-card p-12"
+        appAnimateOnScroll
+        animation="scale-in"
+      >
+        <h2 class="text-4xl font-bold text-white mb-4">Pronto para começar?</h2>
+        <p class="text-xl text-gray-300 mb-8">Explore nosso glossário completo de termos estatísticos</p>
+        <button
+          class="px-8 py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl font-semibold text-white hover:shadow-[0_0_30px_rgba(14,165,233,0.5)] transition-all duration-300 hover:-translate-y-1"
+          (click)="router.navigate(['/glossary'])"
+        >
+          Explorar Glossário
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-8 px-4 border-t border-white/10">
+    <div class="max-w-7xl mx-auto text-center text-gray-400 text-sm">
+      <p>Statistica Pro © 2026 - Análise estatística avançada com tecnologia de ponta</p>
+      <p class="mt-2">Desenvolvido com Angular, TailwindCSS e Chart.js</p>
+    </div>
+  </footer>
+</div>
+

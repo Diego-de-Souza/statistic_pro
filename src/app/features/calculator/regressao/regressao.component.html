@@ -1,0 +1,232 @@
+<div class="space-y-6">
+    <!-- Inputs para X e Y -->
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="block text-gray-300 mb-2">Valores de X (separados por vírgula)</label>
+        <textarea
+          [(ngModel)]="inputX"
+          (input)="processarInputs()"
+          class="w-full h-24 px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 transition-colors"
+          placeholder="Ex: 1, 2, 3, 4, 5"
+        ></textarea>
+      </div>
+      <div>
+        <label class="block text-gray-300 mb-2">Valores de Y (separados por vírgula)</label>
+        <textarea
+          [(ngModel)]="inputY"
+          (input)="processarInputs()"
+          class="w-full h-24 px-4 py-3 bg-dark-100/50 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 transition-colors"
+          placeholder="Ex: 2, 4, 6, 8, 10"
+        ></textarea>
+      </div>
+    </div>
+  
+    <!-- Preview dos dados -->
+    @if (x().length > 0 && y().length > 0) {
+      <div class="p-4 bg-primary-500/10 rounded-xl border border-primary-500/20">
+        <div class="text-sm text-gray-400 mb-2">Pares (X, Y):</div>
+        <div class="grid grid-cols-4 gap-2">
+          @for (i of [].constructor(Math.min(x().length, y().length)); track i; let idx = $index) {
+            <div class="text-white font-mono text-sm">
+              ({{ x()[idx] }}, {{ y()[idx] }})
+            </div>
+          }
+        </div>
+        <div class="text-sm text-gray-400 mt-2">
+          n = {{ Math.min(x().length, y().length) }} observações
+        </div>
+      </div>
+    }
+  
+    <!-- Botão calcular -->
+    <button
+      class="w-full py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-xl font-bold text-white hover:shadow-[0_0_30px_rgba(14,165,233,0.5)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      [disabled]="!podeCalcular() || isLoading()"
+      (click)="calcular()"
+    >
+      @if (isLoading()) {
+        <div class="flex items-center justify-center gap-2">
+          <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+          <span>Calculando regressão...</span>
+        </div>
+      } @else {
+        <span>Calcular Regressão Linear</span>
+      }
+    </button>
+  
+    <!-- Resultados -->
+    @if (resultado()) {
+      <div class="space-y-6">
+        <!-- Equação da reta -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📈 Equação da Reta</h4>
+          <div class="text-2xl font-bold text-white text-center font-mono">
+            {{ resultado()?.equacao }}
+          </div>
+        </div>
+  
+        <!-- Coeficientes -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400">Coeficiente Angular (β₁)</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.coeficienteAngular) }}</div>
+            <div class="text-xs text-gray-400">Inclinação da reta</div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400">Intercepto (β₀)</div>
+            <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.intercepto) }}</div>
+            <div class="text-xs text-gray-400">Valor de Y quando X = 0</div>
+          </div>
+        </div>
+  
+        <!-- Qualidade do ajuste -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📊 Qualidade do Ajuste</h4>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <div class="text-sm text-gray-400">R²</div>
+              <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.rQuadrado) }}</div>
+              <div class="text-xs text-gray-400">{{ (resultado()?.rQuadrado! * 100).toFixed(2) }}% da variação explicada</div>
+            </div>
+            <div>
+              <div class="text-sm text-gray-400">R² Ajustado</div>
+              <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.rQuadradoAjustado) }}</div>
+            </div>
+            <div>
+              <div class="text-sm text-gray-400">Correlação (r)</div>
+              <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.correlacao) }}</div>
+              <div class="text-xs text-gray-400">Força: {{ resultado()?.forcaCorrelacao }}</div>
+            </div>
+            <div>
+              <div class="text-sm text-gray-400">Erro Padrão</div>
+              <div class="text-xl font-bold text-white">{{ formatarNumero(resultado()?.erroPadraoEstimativa) }}</div>
+            </div>
+          </div>
+        </div>
+  
+        <!-- ANOVA da Regressão -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📋 ANOVA</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-white/10">
+                  <th class="pb-2 text-gray-400">Fonte</th>
+                  <th class="pb-2 text-gray-400">SQ</th>
+                  <th class="pb-2 text-gray-400">gl</th>
+                  <th class="pb-2 text-gray-400">MQ</th>
+                  <th class="pb-2 text-gray-400">F</th>
+                  <th class="pb-2 text-gray-400">p-valor</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="py-2 text-white">Regressão</td>
+                  <td class="py-2 text-white">{{ formatarNumero(resultado()?.sqRegressao) }}</td>
+                  <td class="py-2 text-white">{{ resultado()?.glRegressao }}</td>
+                  <td class="py-2 text-white">{{ formatarNumero(resultado()?.mqRegressao) }}</td>
+                  <td class="py-2 text-white" rowspan="2">{{ formatarNumero(resultado()?.fCalculado) }}</td>
+                  <td class="py-2 text-white" rowspan="2">{{ formatarPValor(resultado()?.pValor) }}</td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-white">Resíduo</td>
+                  <td class="py-2 text-white">{{ formatarNumero(resultado()?.sqResiduo) }}</td>
+                  <td class="py-2 text-white">{{ resultado()?.glResiduo }}</td>
+                  <td class="py-2 text-white">{{ formatarNumero(resultado()?.mqResiduo) }}</td>
+                </tr>
+                <tr>
+                  <td class="py-2 text-white">Total</td>
+                  <td class="py-2 text-white">{{ formatarNumero(resultado()?.sqTotal) }}</td>
+                  <td class="py-2 text-white">{{ resultado()?.glTotal }}</td>
+                  <td class="py-2 text-white"></td>
+                  <td class="py-2 text-white"></td>
+                  <td class="py-2 text-white"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+  
+        <!-- Testes de significância -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400 mb-2">Coeficiente Angular (β₁)</div>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+              <div>
+                <span class="text-gray-400">t:</span>
+                <span class="text-white ml-2">{{ formatarNumero(resultado()?.tCalculadoCoeficiente) }}</span>
+              </div>
+              <div>
+                <span class="text-gray-400">p-valor:</span>
+                <span class="text-white ml-2">{{ formatarPValor(resultado()?.pValorCoeficiente) }}</span>
+              </div>
+              <div class="col-span-2">
+                <span class="text-gray-400">IC 95%:</span>
+                <span class="text-white ml-2">
+                  [{{ formatarNumero(resultado()?.icCoeficienteInferior) }}, 
+                   {{ formatarNumero(resultado()?.icCoeficienteSuperior) }}]
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="p-4 bg-dark-100/30 rounded-xl border border-white/5">
+            <div class="text-sm text-gray-400 mb-2">Intercepto (β₀)</div>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+              <div>
+                <span class="text-gray-400">t:</span>
+                <span class="text-white ml-2">{{ formatarNumero(resultado()?.tCalculadoIntercepto) }}</span>
+              </div>
+              <div>
+                <span class="text-gray-400">p-valor:</span>
+                <span class="text-white ml-2">{{ formatarPValor(resultado()?.pValorIntercepto) }}</span>
+              </div>
+              <div class="col-span-2">
+                <span class="text-gray-400">IC 95%:</span>
+                <span class="text-white ml-2">
+                  [{{ formatarNumero(resultado()?.icInterceptoInferior) }}, 
+                   {{ formatarNumero(resultado()?.icInterceptoSuperior) }}]
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+  
+        <!-- Tabela de valores observados vs estimados -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📋 Valores Observados vs Estimados</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-white/10">
+                  <th class="pb-2 text-gray-400">i</th>
+                  <th class="pb-2 text-gray-400">X</th>
+                  <th class="pb-2 text-gray-400">Y (Observado)</th>
+                  <th class="pb-2 text-gray-400">Ŷ (Estimado)</th>
+                  <th class="pb-2 text-gray-400">Resíduo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of [].constructor(resultado()?.x?.length); track i; let idx = $index) {
+                  <tr class="border-b border-white/5">
+                    <td class="py-2 text-white">{{ idx + 1 }}</td>
+                    <td class="py-2 text-white">{{ formatarNumero(resultado()?.x?.[idx]) }}</td>
+                    <td class="py-2 text-white">{{ formatarNumero(resultado()?.y?.[idx]) }}</td>
+                    <td class="py-2 text-white">{{ formatarNumero(resultado()?.yEstimado?.[idx]) }}</td>
+                    <td class="py-2 text-white">{{ formatarNumero(resultado()?.residuos?.[idx]) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+  
+        <!-- Gráfico de dispersão com reta de regressão -->
+        <div class="p-6 bg-dark-100/30 rounded-xl border border-white/5">
+          <h4 class="text-lg font-semibold text-primary-400 mb-4">📈 Gráfico de Dispersão com Reta de Regressão</h4>
+          <div class="h-80">
+            <canvas #regressaoChart></canvas>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
