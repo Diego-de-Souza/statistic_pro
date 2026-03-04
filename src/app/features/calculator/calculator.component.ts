@@ -336,19 +336,29 @@ export class CalculatorComponent implements OnInit, AfterViewInit {
     }
   }
 
-  // Métodos para classes agrupadas (igual ao Python)
   atualizarClassesAutomaticas() {
     const dados = this.dadosProcessados();
     if (dados.length === 0) return;
-
+  
     const n = dados.length;
-    const k = Math.ceil(Math.sqrt(n)); // Regra da raiz quadrada (igual ao Python)
+    const k = Math.ceil(Math.sqrt(n));
     
     const min = Math.min(...dados);
     const max = Math.max(...dados);
     const amplitudeTotal = max - min;
-    const h = Math.ceil(amplitudeTotal / k); // Math.ceil igual ao Python
-
+    
+    // Calcular amplitude da classe
+    let h = amplitudeTotal / k;
+    
+    // Para dados discretos, arredondar para cima
+    const saoDiscretos = dados.every(d => Number.isInteger(d));
+    if (saoDiscretos) {
+      h = Math.ceil(h);
+    } else {
+      // Para dados contínuos, manter precisão mas arredondar para facilitar
+      h = Math.ceil(h * 10) / 10; // 1 casa decimal
+    }
+  
     this.numeroClasses.set(k);
     this.amplitudeClasse.set(h);
     
@@ -369,43 +379,113 @@ export class CalculatorComponent implements OnInit, AfterViewInit {
   gerarClasses(min: number, k: number, h: number) {
     const dados = this.dadosProcessados();
     const classes = [];
-    let limiteInferior = min;
-
+    
+    const minReal = Math.min(...dados);
+    const maxReal = Math.max(...dados);
+    const saoDiscretos = dados.every(d => Number.isInteger(d));
+    
+    // Calcular limites das classes baseado no mínimo e amplitude
+    const limites = [];
+    for (let i = 0; i <= k; i++) {
+      limites.push(minReal + i * h);
+    }
+    
+    // Ajustar o último limite para incluir o máximo
+    limites[limites.length - 1] = Math.max(limites[limites.length - 1], maxReal);
+  
     for (let i = 0; i < k; i++) {
-      const limiteSuperior = limiteInferior + h - 1; // -1 para intervalos contínuos (igual ao Python)
+      const limiteInferior = limites[i];
+      const limiteSuperior = limites[i + 1];
       
       // Contar frequência
-      const fi = dados.filter(d => d >= limiteInferior && d <= limiteSuperior).length;
+      let fi: number;
       
-      // Ponto médio (Xm)
+      if (i < k - 1) {
+        // Classes intermediárias
+        if (saoDiscretos) {
+          fi = dados.filter(d => d >= limiteInferior && d <= Math.floor(limiteSuperior)).length;
+        } else {
+          fi = dados.filter(d => d >= limiteInferior && d < limiteSuperior).length;
+        }
+      } else {
+        // Última classe - inclusiva
+        fi = dados.filter(d => d >= limiteInferior && d <= limiteSuperior).length;
+      }
+      
+      // Ponto médio
       const xm = (limiteInferior + limiteSuperior) / 2;
-
+      
+      // Formatar string
+      let classeStr: string;
+      if (saoDiscretos) {
+        classeStr = `${Math.round(limiteInferior)}–${Math.round(limiteSuperior)}`;
+      } else {
+        classeStr = `${limiteInferior.toFixed(1)}–${limiteSuperior.toFixed(1)}`;
+      }
+  
       classes.push({
         classe: i + 1,
         limiteInferior,
         limiteSuperior,
-        xi: `${limiteInferior}-${limiteSuperior}`,
+        xi: classeStr,
         fi,
         xm,
-        xmFi: 0, // Será calculado depois
+        xmFi: 0,
         desvio: 0,
         desvioQuadrado: 0
       });
-
-      limiteInferior = limiteSuperior + 1;
     }
-
+  
     this.classesAgrupadas.set(classes);
   }
+  
+  private determinarCasasDecimais(dados: number[]): number {
+    let maxCasas = 0;
+    for (const valor of dados) {
+      const str = valor.toString();
+      if (str.includes('.')) {
+        const casas = str.split('.')[1].length;
+        maxCasas = Math.max(maxCasas, casas);
+      }
+    }
+    return maxCasas || 1; 
+  }
+  
+  private ajustarClasses(classes: any[], dados: number[]) {
+    const somaFi = classes.reduce((acc, c) => acc + c.fi, 0);
+    if (somaFi !== dados.length) {
+      console.warn(`Ajustando classes: soma fi (${somaFi}) ≠ total dados (${dados.length})`);
+      
+      const ultimaClasse = classes[classes.length - 1];
+      const diferenca = dados.length - somaFi;
+      
+      if (diferenca > 0) {
+        ultimaClasse.fi += diferenca;
+        
+        const maxReal = Math.max(...dados);
+        if (ultimaClasse.limiteSuperior < maxReal) {
+          ultimaClasse.limiteSuperior = maxReal;
+          
+          const saoDecimais = dados.some(d => !Number.isInteger(d));
+          if (saoDecimais) {
+            const casas = this.determinarCasasDecimais(dados);
+            ultimaClasse.xi = `${ultimaClasse.limiteInferior.toFixed(casas)}–${maxReal.toFixed(casas)}`;
+          } else {
+            ultimaClasse.xi = `${ultimaClasse.limiteInferior}–${maxReal}`;
+          }
+          
+          ultimaClasse.xm = (ultimaClasse.limiteInferior + ultimaClasse.limiteSuperior) / 2;
+        }
+      }
+    }
+  }
 
-  // Calcular estatísticas agrupadas (igual ao Python)
   calcularEstatisticasAgrupadas() {
     const classes = this.classesAgrupadas();
     const total = this.totalObservacoes();
     
     if (classes.length === 0 || total === 0) return null;
 
-    // Calcular Xm * fi e somar
     let somaFi = 0;
     let somaXmFi = 0;
     
@@ -416,10 +496,8 @@ export class CalculatorComponent implements OnInit, AfterViewInit {
       somaXmFi += xmFi;
     });
 
-    // Média aproximada (∑Xm*fi / ∑fi)
     const media = somaXmFi / somaFi;
 
-    // Calcular desvios e soma dos quadrados
     let somaQuadrados = 0;
     
     classes.forEach(c => {
@@ -430,7 +508,6 @@ export class CalculatorComponent implements OnInit, AfterViewInit {
       somaQuadrados += desvioQuadrado * c.fi;
     });
 
-    // Variância e desvio padrão (igual ao Python)
     let variancia: number;
     if (this.tipoDadoEstatistico() === 'amostral') {
       variancia = somaQuadrados / (total - 1);
@@ -439,7 +516,6 @@ export class CalculatorComponent implements OnInit, AfterViewInit {
     }
     const desvioPadrao = Math.sqrt(variancia);
 
-    // Mediana para dados agrupados
     const metade = total / 2;
     let freqAcumulada = 0;
     let classeMediana = null;
@@ -461,7 +537,6 @@ export class CalculatorComponent implements OnInit, AfterViewInit {
                 ((metade - freqAcumuladaAnterior) / classeMediana.fi) * amplitude;
     }
 
-    // Moda para dados agrupados
     let moda: number[] | string = [];
     const maiorFi = Math.max(...classes.map(c => c.fi));
     const classesModais = classes.filter(c => c.fi === maiorFi);
@@ -489,10 +564,8 @@ export class CalculatorComponent implements OnInit, AfterViewInit {
       moda = "Amodal";
     }
 
-    // Quartis
     const quartis = this.calcularQuartisAgrupados(classes, total);
 
-    // Coeficiente de variação
     const cv = media !== 0 ? (desvioPadrao / Math.abs(media)) * 100 : 0;
 
     return {

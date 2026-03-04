@@ -116,3 +116,31 @@
     text-shadow: 0 4px 8px rgba(0,0,0,0.2);
   }
 }
+
+@media (max-width: 768px) {
+  .text-2xl {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+  
+  .text-xl {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+  
+  .p-6 {
+    padding: 1rem;
+  }
+}
+
+/* Evitar quebra de palavras em números */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Para números muito longos, permitir quebra */
+.break-all {
+  word-break: break-all;
+}

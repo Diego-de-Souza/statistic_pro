@@ -78,11 +78,16 @@ import {
         h = this.amplitudeClasse();
       }
       
+      const max = Math.max(...dados);
       const classes = [];
       let limiteInferior = min;
       
       for (let i = 0; i < k; i++) {
-        const limiteSuperior = limiteInferior + h - 1;
+        const isLastClass = i === k - 1;
+        // Última classe: garantir que o limite superior inclua o valor máximo dos dados
+        const limiteSuperior = isLastClass
+          ? Math.max(limiteInferior + h - 1, max)
+          : limiteInferior + h - 1;
         const fi = dados.filter(v => v >= limiteInferior && v <= limiteSuperior).length;
         
         classes.push({
