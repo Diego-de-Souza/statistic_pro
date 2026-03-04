@@ -434,11 +434,16 @@ export class DescritivaService {
     h: number
   ): ClasseAgrupada[] {
     const min = Math.min(...valores);
+    const max = Math.max(...valores);
     const classes: ClasseAgrupada[] = [];
     let limiteInferior = min;
     
     for (let i = 0; i < k; i++) {
-      const limiteSuperior = limiteInferior + h - 1; // Intervalos contínuos
+      const isLastClass = i === k - 1;
+      // Última classe: garantir que o limite superior inclua o valor máximo dos dados
+      const limiteSuperior = isLastClass
+        ? Math.max(limiteInferior + h - 1, max)
+        : limiteInferior + h - 1;
       
       // Contar frequência
       const fi = valores.filter(v => v >= limiteInferior && v <= limiteSuperior).length;
