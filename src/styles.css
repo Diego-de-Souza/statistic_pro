@@ -14,28 +14,31 @@
   --color-primary-700: #0369a1;
   --color-primary-800: #075985;
   --color-primary-900: #0c4a6e;
-  /* secondary */
-  --color-secondary-50: #fdf4ff;
-  --color-secondary-100: #fae8ff;
-  --color-secondary-200: #f5d0fe;
-  --color-secondary-300: #f0abfc;
-  --color-secondary-400: #e879f9;
-  --color-secondary-500: #d946ef;
-  --color-secondary-600: #c026d3;
-  --color-secondary-700: #a21caf;
-  --color-secondary-800: #86198f;
-  --color-secondary-900: #701a75;
-  /* accent */
-  --color-accent-50: #ecfdf5;
-  --color-accent-100: #d1fae5;
-  --color-accent-200: #a7f3d0;
-  --color-accent-300: #6ee7b7;
-  --color-accent-400: #34d399;
-  --color-accent-500: #10b981;
-  --color-accent-600: #059669;
-  --color-accent-700: #047857;
-  --color-accent-800: #065f46;
-  --color-accent-900: #064e3b;
+  
+  /* secondary - tons de azul mais escuros */
+  --color-secondary-50: #eff6ff;
+  --color-secondary-100: #dbeafe;
+  --color-secondary-200: #bfdbfe;
+  --color-secondary-300: #93c5fd;
+  --color-secondary-400: #60a5fa;
+  --color-secondary-500: #3b82f6;
+  --color-secondary-600: #2563eb;
+  --color-secondary-700: #1d4ed8;
+  --color-secondary-800: #1e40af;
+  --color-secondary-900: #1e3a8a;
+  
+  /* accent - tons de azul claros */
+  --color-accent-50: #f0f5ff;
+  --color-accent-100: #e6edff;
+  --color-accent-200: #cddfff;
+  --color-accent-300: #b4d0ff;
+  --color-accent-400: #9bc1ff;
+  --color-accent-500: #82b1ff;
+  --color-accent-600: #6991cc;
+  --color-accent-700: #506d99;
+  --color-accent-800: #374966;
+  --color-accent-900: #1e2433;
+  
   /* dark */
   --color-dark-100: #1e293b;
   --color-dark-200: #0f172a;
